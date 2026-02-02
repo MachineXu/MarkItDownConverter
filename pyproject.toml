@@ -1,0 +1,45 @@
+[project]
+name = "markitdown-exe"
+version = "1.0.0"
+description = "将 Office 和 PDF 文件转换为 Markdown 格式的工具"
+readme = "README.md"
+requires-python = ">=3.13"
+license = {text = "MIT"}
+
+dependencies = [
+    "markitdown[docx,xlsx,pptx,pdf]",
+    "pillow>=10.0.0",
+    "pypdf2>=3.0.0",
+    "lxml>=4.9.0",
+    "beautifulsoup4>=4.12.0",
+    "pyinstaller>=6.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "black>=23.0.0",
+    "flake8>=6.0.0",
+    "mypy>=1.0.0",
+]
+
+[project.scripts]
+markitdown-convert = "converter:main"
+markitdown-build = "build_exe:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# 由于没有与项目名称匹配的包目录，需要明确指定文件选择
+packages = []
+include = [
+    "converter.py",
+    "main.py",
+    "build_exe.py",
+    "pyproject.toml",
+    "README.md",
+]
+
+[tool.uv]
