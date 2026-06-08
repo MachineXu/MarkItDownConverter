@@ -90,6 +90,11 @@ def main():
         print(f"添加 magika 模型文件: {models_path} -> magika/models")
         print(f"添加 magika 配置文件: {config_path} -> magika/config")
 
+    # 添加本地插件
+    plugins_path = str(Path("plugins").resolve())
+    cmd.append(f"--add-data={plugins_path};plugins")
+    print(f"添加本地插件: {plugins_path} -> plugins")
+
     # 添加图标（如果有）
     if Path("icon.ico").exists():
         cmd.append("--icon=icon.ico")

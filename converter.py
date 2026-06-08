@@ -11,11 +11,16 @@ from pathlib import Path
 from typing import List, Optional
 import traceback
 
+# PyInstaller 下确保能找到本地插件
+if getattr(sys, 'frozen', False):
+    plugins_dir = Path(sys._MEIPASS) / 'plugins'
+    if plugins_dir.exists():
+        sys.path.insert(0, str(plugins_dir.parent))
+
 def check_and_install_markitdown():
     """检查并安装 markitdown（在虚拟环境中通常已安装）"""
     try:
         from markitdown import MarkItDown
-        print("OK MarkItDown 已安装")
         return MarkItDown
     except ImportError:
         print("错误: 请在虚拟环境中安装依赖")
@@ -53,16 +58,51 @@ def convert_file(file_path: str, output_dir: Optional[str] = None) -> bool:
             output_path = path.parent / f"{path.stem}.md"
         
         print(f"正在转换: {path.name}")
-        
+
         # 导入并初始化转换器
         MarkItDown = check_and_install_markitdown()
-        md_converter = MarkItDown()
-        
-        # 执行转换
-        result = md_converter.convert(str(path))
-        
+        is_docx = path.suffix.lower() == '.docx'
+
+        if is_docx:
+            # DOCX：手动注册本地图片提取插件
+            try:
+                from plugins.docx_image_plugin import DocxImageExtractorConverter
+                md_converter = MarkItDown(enable_plugins=False)
+                md_converter.register_converter(DocxImageExtractorConverter(), priority=-1.0)
+            except ImportError:
+                print(f"WARNING DOCX图片提取插件未安装，使用默认转换器")
+                md_converter = MarkItDown()
+            image_dir = f"{path.stem}_docx_images"
+            result = md_converter.convert(str(path), image_output_dir=image_dir)
+
+            # 提取内嵌附件（OLE对象）
+            try:
+                from plugins.embedded_attachment_plugin import (
+                    extract_ole_from_docx,
+                    convert_embedded_files,
+                )
+                embed_dir = f"{path.stem}_embeddings"
+                embedded = extract_ole_from_docx(str(path), embed_dir)
+                if embedded:
+                    converted = convert_embedded_files(embedded, embed_dir, md_converter)
+                    # 替换原位 OLE 链接占位符为实际路径
+                    for orig_path, out_path, ext, placeholder_id in converted:
+                        out_path = Path(out_path)
+                        try:
+                            rel_path = str(out_path.relative_to(path.parent)).replace('\\', '/')
+                        except ValueError:
+                            rel_path = out_path.name
+                        result.markdown = result.markdown.replace(
+                            f'__OLE_LINK_{placeholder_id}__', rel_path
+                        )
+            except ImportError:
+                pass
+        else:
+            md_converter = MarkItDown()
+            result = md_converter.convert(str(path))
+
         # 保存结果
-        output_path.write_text(result.text_content, encoding='utf-8')
+        output_path.write_text(result.markdown, encoding='utf-8')
         
         print(f"OK 转换成功: {output_path}")
         print(f"  字符数: {len(result.text_content)}")

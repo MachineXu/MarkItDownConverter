@@ -8,11 +8,16 @@ license = {text = "MIT"}
 
 dependencies = [
     "markitdown[docx,xlsx,pptx,pdf]",
+    "olefile>=0.47",
     "pillow>=10.0.0",
     "pypdf2>=3.0.0",
     "lxml>=4.9.0",
     "beautifulsoup4>=4.12.0",
     "pyinstaller>=6.0.0",
+    "python-docx>=1.2.0",
+    "openpyxl>=3.1.5",
+    "compoundfiles>=0.3",
+    "oletools>=0.60.2",
 ]
 
 [project.optional-dependencies]
@@ -40,6 +45,7 @@ include = [
     "build_exe.py",
     "pyproject.toml",
     "README.md",
+    "plugins/*.py",
 ]
 
 [tool.uv]
